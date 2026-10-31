@@ -49,6 +49,7 @@ add_subdirectory(APP)
 add_subdirectory(BSP)
 add_subdirectory(SYSTEM)
 add_subdirectory(USER)
+add_subdirectory(Drivers/CMSIS/DSP)
 
 # Add FreeRTOS kernel
 include(cmake/freertos_kernel.cmake)

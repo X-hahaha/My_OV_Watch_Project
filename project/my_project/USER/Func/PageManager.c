@@ -1,9 +1,8 @@
 #include "PageManager.h"
-
+#include "ui_HomePage.h"
 PageStack_t g_Page_PageStack = {0};
 
-Page_t Page_Home;
-Page_t Page_Menu;
+
 Page_t Page_A;
 
 
@@ -91,12 +90,7 @@ void Page_Back(void)
 
     if(PageStack_Pop(&g_Page_PageStack) == false)
     {
-        PageStack_Push(&g_Page_PageStack, &Page_Home);
-        PageStack_Push(&g_Page_PageStack, &Page_Menu);
-        g_Page_PageStack.PageStack[g_Page_PageStack.PageStackTop -1]->Init();
-        lv_scr_load_anim(*g_Page_PageStack.PageStack[g_Page_PageStack.PageStackTop -1]->page_obj, 
-                         LV_SCR_LOAD_ANIM_MOVE_RIGHT, 100, 0, true);
-                        
+        return;
     }
     else
     {
@@ -145,33 +139,7 @@ void Page_Load(Page_t *Page)
                      LV_SCR_LOAD_ANIM_MOVE_LEFT, 100, 0, true);
 }
 //======================================================
-static void HomePage_Init(void)
-{
-    static lv_obj_t* home_page; 
-    home_page = lv_obj_create(NULL);
-    Page_Home.page_obj = &home_page;
-    lv_obj_set_size(*Page_Home.page_obj, LV_HOR_RES, LV_VER_RES);
-    lv_obj_set_style_bg_color(*Page_Home.page_obj, lv_color_hex(0xff0000), 0);  //红色
-    lv_obj_t *label_home = lv_label_create(*Page_Home.page_obj);
-    lv_label_set_text(label_home, "home");
-    lv_obj_center(label_home);
-    lv_obj_set_style_text_font(label_home, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_color(label_home, lv_color_white(), 0);
 
-}
-static void MenuPage_Init(void)
-{
-    static lv_obj_t* menu_page; 
-    menu_page = lv_obj_create(NULL);
-    Page_Menu.page_obj = &menu_page;
-    lv_obj_set_size(*Page_Menu.page_obj, LV_HOR_RES, LV_VER_RES);
-    lv_obj_set_style_bg_color(*Page_Menu.page_obj, lv_color_hex(0x0000ff), 0); //蓝色
-    lv_obj_t *label_menu = lv_label_create(*Page_Menu.page_obj);
-    lv_label_set_text(label_menu, "menu");
-    lv_obj_center(label_menu);
-    lv_obj_set_style_text_font(label_menu, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_color(label_menu, lv_color_white(), 0);
-}
 static void APage_Init(void)
 {
     static lv_obj_t* A_page; 
@@ -198,10 +166,7 @@ static void DeInit(void)
  **/
 void Pages_Init(void)
 {
-    Page_Menu.Init = MenuPage_Init;
-    Page_Menu.DeInit = DeInit;
-    Page_Home.Init = HomePage_Init;
-    Page_Home.DeInit = DeInit;
+
     Page_A.Init = APage_Init;
     Page_A.DeInit = DeInit;
     PageStack_Init(&g_Page_PageStack);

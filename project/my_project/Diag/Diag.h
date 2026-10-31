@@ -18,7 +18,8 @@ typedef enum
     DIAG_FAIL_SchedulerReturn,
     DIAG_FAIL_MallocFailed,
     DIAG_FAIL_StackOverflow,
-    DIAG_FAIL_EEPROMROM_Check
+    DIAG_FAIL_EEPROMROM_Check,
+    DIAG_FAIL_ARGU_ERROR
 }DiagFail_t;
 
 typedef struct

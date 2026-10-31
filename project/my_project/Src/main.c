@@ -34,6 +34,7 @@
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
 #include "key.h"
+#include "power.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -158,6 +159,7 @@ int main(void)
   // lv_obj_add_event_cb(btn, btn_toggle_text_cb, LV_EVENT_CLICKED, label);
   
 
+  Power_Init();
   APP_Start();  
   /* USER CODE END 2 */
 

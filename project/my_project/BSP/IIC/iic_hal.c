@@ -1,6 +1,22 @@
-
 #include "iic_hal.h"
 
+
+SemaphoreHandle_t IIC_Mutex = NULL;
+
+void IIC_Mutex_Init(void)
+{
+    IIC_Mutex = xSemaphoreCreateMutex();
+}
+
+void IIC_Mutex_Lock(void)
+{
+    xSemaphoreTake(IIC_Mutex, portMAX_DELAY);
+}
+
+void IIC_Mutex_Unlock(void)
+{
+    xSemaphoreGive(IIC_Mutex);  
+}
 
 /*整体逻辑：拉低SCL变换SDA，拉高SCL，监听SDA*/
 
@@ -160,42 +176,53 @@ uint8_t IIC_ReceiveByte(IIC_Bus_t* IIC_Bus)
 
 int16_t IIC_Write_One_Byte(IIC_Bus_t* IIC_Bus, uint8_t device_address, uint8_t reg,uint8_t byte)
 {
+    if(IIC_Mutex != NULL) IIC_Mutex_Lock();
+    else return IIC_ERROR;
+
     IIC_Start(IIC_Bus);
     IIC_SendByte(IIC_Bus, (device_address << 1));
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock();
         return IIC_NotACK;
     }
     IIC_SendByte(IIC_Bus, reg);
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock();
         return IIC_NotACK;
     }
     IIC_SendByte(IIC_Bus, byte);
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock();
         return IIC_NotACK;
     }
     IIC_Stop(IIC_Bus);
+    IIC_Mutex_Unlock();
     return IIC_SUCCESS;
 }
 
 int16_t IIC_Write_Multi_Bytes(IIC_Bus_t* IIC_Bus, uint8_t device_address, uint8_t reg,uint8_t* bytes, uint8_t byte_num)
 {
+    if(IIC_Mutex != NULL) IIC_Mutex_Lock();
+    else return IIC_ERROR;
     IIC_Start(IIC_Bus);
     IIC_SendByte(IIC_Bus, (device_address << 1));
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock(); 
         return IIC_NotACK;
     }
     IIC_SendByte(IIC_Bus, reg);
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock(); 
         return IIC_NotACK;
     }
     for(uint8_t i = 0; i < byte_num; i++)
@@ -204,26 +231,32 @@ int16_t IIC_Write_Multi_Bytes(IIC_Bus_t* IIC_Bus, uint8_t device_address, uint8_
         if(IICWaitAck(IIC_Bus) == IIC_NotACK)
         {
             IIC_Stop(IIC_Bus);
+            IIC_Mutex_Unlock(); 
             return IIC_NotACK;
         }
     }
     IIC_Stop(IIC_Bus);
+    IIC_Mutex_Unlock(); 
     return IIC_SUCCESS;
 }
 int16_t IIC_Read_One_Byte(IIC_Bus_t* IIC_Bus, uint8_t device_address, uint8_t reg)
 {
     uint8_t rec_byte = 0;
+    if(IIC_Mutex != NULL) IIC_Mutex_Lock();
+    else return IIC_ERROR;
     IIC_Start(IIC_Bus);
     IIC_SendByte(IIC_Bus, (device_address << 1));
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock(); 
         return IIC_NotACK;
     }
     IIC_SendByte(IIC_Bus, reg);
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock();     
         return IIC_NotACK;
     }
 
@@ -232,27 +265,33 @@ int16_t IIC_Read_One_Byte(IIC_Bus_t* IIC_Bus, uint8_t device_address, uint8_t re
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock();     
         return IIC_NotACK;
     }
     rec_byte = IIC_ReceiveByte(IIC_Bus);
     IIC_SendNACK(IIC_Bus);
     IIC_Stop(IIC_Bus);
+    IIC_Mutex_Unlock();     
     return rec_byte;
 }
 
 int16_t IIC_Read_Multi_Bytes(IIC_Bus_t* IIC_Bus, uint8_t device_address, uint8_t reg,uint8_t* buff, uint8_t num)
 {
+    if(IIC_Mutex != NULL) IIC_Mutex_Lock();
+    else return IIC_ERROR;
     IIC_Start(IIC_Bus);
     IIC_SendByte(IIC_Bus, (device_address << 1));
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock(); 
         return IIC_NotACK;
     }
     IIC_SendByte(IIC_Bus, reg);
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock();     
         return IIC_NotACK;
     }
 
@@ -261,6 +300,7 @@ int16_t IIC_Read_Multi_Bytes(IIC_Bus_t* IIC_Bus, uint8_t device_address, uint8_t
     if(IICWaitAck(IIC_Bus) == IIC_NotACK)
     {
         IIC_Stop(IIC_Bus);
+        IIC_Mutex_Unlock();     
         return IIC_NotACK;
     }
     for(uint8_t i = 0; i < num; i++)
@@ -274,6 +314,7 @@ int16_t IIC_Read_Multi_Bytes(IIC_Bus_t* IIC_Bus, uint8_t device_address, uint8_t
     }
     IIC_SendNACK(IIC_Bus);
     IIC_Stop(IIC_Bus);
+    IIC_Mutex_Unlock();     
     return IIC_SUCCESS;
 }
 

@@ -13,8 +13,7 @@ typedef struct
     void (*DeInit)(void);
     lv_obj_t **page_obj;
 }Page_t;
-extern Page_t Page_Home;
-extern Page_t Page_Menu;
+
 extern Page_t Page_A;
 typedef struct
 {

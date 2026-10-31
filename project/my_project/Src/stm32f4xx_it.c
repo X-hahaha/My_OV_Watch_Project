@@ -31,7 +31,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define DEBUG_USART  USART1
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -51,7 +51,59 @@
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static void HardFault_SendByte(uint8_t ch)
+{
+    
+    while ((DEBUG_USART->SR & USART_SR_TXE) == 0);// 等待发送数据寄存器为空
+    DEBUG_USART->DR = ch;
+}
+static void HardFault_SendStr(const char *str)
+{
+    while (*str)
+    {
+        HardFault_SendByte(*str++);
+    }
+}
+static void HardFault_PrintHex(uint32_t val)
+{
+    char buf[11] = "0x00000000";
+    for (int i = 9; i >= 2; i--)//循环8次对应8个十六进制位
+    {
+        uint8_t nibble = val & 0x0F;
+        buf[i] = (nibble < 10) ? ('0' + nibble) : ('A' + nibble - 10); // 根据8位16进制数的每一位和10比较
+        val >>= 4;
+    }
+    HardFault_SendStr(buf);
+}
 
+// HardFault故障打印函数
+// 参数 sp 就是异常发生时的栈指针，由汇编入口自动传入
+void HardFault_Handler_C(uint32_t *sp)
+{
+    // 关总中断，避免日志输出被打断
+    __set_FAULTMASK(1);
+
+    HardFault_SendStr("\r\n========== HardFault 崩溃现场 ==========\r\n");
+    HardFault_SendStr("--- 故障状态寄存器 ---\r\n");
+    HardFault_SendStr("CFSR  : "); HardFault_PrintHex(SCB->CFSR);  HardFault_SendStr("\r\n");
+    HardFault_SendStr("HFSR  : "); HardFault_PrintHex(SCB->HFSR);  HardFault_SendStr("\r\n");
+    HardFault_SendStr("MMFAR : "); HardFault_PrintHex(SCB->MMFAR); HardFault_SendStr("\r\n");
+    HardFault_SendStr("BFAR  : "); HardFault_PrintHex(SCB->BFAR);  HardFault_SendStr("\r\n\r\n");
+
+    HardFault_SendStr("--- 崩溃瞬间寄存器栈帧 ---\r\n");
+    HardFault_SendStr("R0  : "); HardFault_PrintHex(sp[0]); HardFault_SendStr("\r\n");
+    HardFault_SendStr("R1  : "); HardFault_PrintHex(sp[1]); HardFault_SendStr("\r\n");
+    HardFault_SendStr("R2  : "); HardFault_PrintHex(sp[2]); HardFault_SendStr("\r\n");
+    HardFault_SendStr("R3  : "); HardFault_PrintHex(sp[3]); HardFault_SendStr("\r\n");
+    HardFault_SendStr("R12 : "); HardFault_PrintHex(sp[4]); HardFault_SendStr("\r\n");
+    HardFault_SendStr("LR  : "); HardFault_PrintHex(sp[5]); HardFault_SendStr("\r\n");
+    HardFault_SendStr("PC  : "); HardFault_PrintHex(sp[6]); HardFault_SendStr("\r\n");
+    HardFault_SendStr("xPSR: "); HardFault_PrintHex(sp[7]); HardFault_SendStr("\r\n");
+    HardFault_SendStr("========================================\r\n");
+
+    // 输出完成后死循环，等待复位或调试器接入
+    while (1);
+}
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
@@ -87,16 +139,22 @@ void NMI_Handler(void)
 /**
   * @brief This function handles Hard fault interrupt.
   */
-void HardFault_Handler(void)
+__attribute__((naked)) void HardFault_Handler(void)
 {
   /* USER CODE BEGIN HardFault_IRQn 0 */
-
+  __asm volatile
+    (
+        "TST    LR, #4                \n"  // 检查EXC_RETURN的bit2，判断用的是MSP还是PSP
+        "ITE    EQ                    \n"
+        "MRSEQ  R0, MSP               \n"  // bit2=0 → 栈指针是MSP，存入R0作为函数第一个参数
+        "MRSNE  R0, PSP               \n"  // bit2=1 → 栈指针是PSP，存入R0作为函数第一个参数
+        "B      HardFault_Handler_C   \n"  // 跳转到打印函数
+    );
   /* USER CODE END HardFault_IRQn 0 */
-  while (1)
-  {
-    /* USER CODE BEGIN W1_HardFault_IRQn 0 */
-    /* USER CODE END W1_HardFault_IRQn 0 */
-  }
+
+  /* USER CODE BEGIN W1_HardFault_IRQn 0 */
+  /* USER CODE END W1_HardFault_IRQn 0 */
+
 }
 
 /**
