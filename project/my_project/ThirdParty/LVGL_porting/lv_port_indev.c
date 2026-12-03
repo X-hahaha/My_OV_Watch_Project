@@ -12,6 +12,7 @@
 #include "lv_port_indev.h"
 #include "lv_port_disp.h"
 #include "touch.h"
+#include "RunModeSelTask.h"
 /*********************
  *      DEFINES
  *********************/
@@ -211,6 +212,7 @@ static bool touchpad_is_pressed(void)
     /*Your code comes here*/
     if(CST816T_Get_FingerNum() != 0)
     {
+        PM_ReportActivity();
         return true;
     }
     return false;
@@ -220,9 +222,7 @@ static bool touchpad_is_pressed(void)
 static void touchpad_get_xy(lv_coord_t * x, lv_coord_t * y)
 {
     /*Your code comes here*/
-    CST816T_Get_XY_AXIS();
-    (*x)  = CST816T_Data.X_Pos;
-    (*y)  = CST816T_Data.Y_Pos;
+    CST816T_Get_XY_AXIS(x, y);
 }
 
 /*------------------

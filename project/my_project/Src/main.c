@@ -91,8 +91,6 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
-
   SCB->VTOR = FLASH_BASE | 0x0C000;  /*冗余安全设计，将向量表偏移地址设为bootloader后*/
   __DSB();
   __ISB();
@@ -132,34 +130,15 @@ int main(void)
   LCD_Init();//初始化lcd
   LCD_Set_Light(80);
   LCD_Open_Light();
-
-
+  
   lv_init();//初始化lvgl内核
   lv_port_disp_init();//初始化lvgl显示驱动
   lv_port_indev_init();//初始化lvgl输入设备驱动
 
 
-  // lv_obj_t * scr = lv_scr_act();  // 获取当前活动屏幕
-  // lv_obj_set_style_bg_color(scr, lv_color_hex(0x1A6FB0), 0);
-  // lv_obj_t * label = lv_label_create(scr);
-  // lv_label_set_text(label, "Hello LVGL 8.2!");
-  // lv_obj_set_style_text_color(label, lv_color_hex(0xFF0000), 0);
-  // lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);  // 屏幕居中对齐
 
 
-  // lv_obj_t * btn = lv_btn_create(scr);          // 创建按钮，父对象为当前屏幕
-  // lv_obj_set_size(btn, 100, 50);                // 设置按钮尺寸：宽100px，高50px
-  // lv_obj_align(btn, LV_ALIGN_CENTER, 0, 60);    // 在Label正下方60px处居中
-    
-  // lv_obj_t * btn_label = lv_label_create(btn);  // 给按钮添加文字标签
-  // lv_label_set_text(btn_label, "切换文本");
-  // lv_obj_center(btn_label);                     // 按钮文字在按钮内居中
-
-  // 绑定点击事件回调
-  // lv_obj_add_event_cb(btn, btn_toggle_text_cb, LV_EVENT_CLICKED, label);
-  
-
-  Power_Init();
+  HAL_RTCEx_DeactivateWakeUpTimer(&hrtc);
   APP_Start();  
   /* USER CODE END 2 */
 

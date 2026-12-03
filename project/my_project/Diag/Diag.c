@@ -2,6 +2,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "lvgl.h"
+#include "RunModeSelTask.h"
 volatile stats_t g_diag_stats;
 
 void FAIL(DiagFail_t fail)

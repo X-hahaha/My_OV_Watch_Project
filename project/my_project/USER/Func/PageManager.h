@@ -3,7 +3,7 @@
 
 #include "lvgl.h"
 
-#define MAX_STACK_DEPTH 6
+#define MAX_STACK_DEPTH 8
 
 
 
@@ -14,12 +14,13 @@ typedef struct
     lv_obj_t **page_obj;
 }Page_t;
 
-extern Page_t Page_A;
 typedef struct
 {
     Page_t* PageStack[MAX_STACK_DEPTH];
     uint8_t PageStackTop;
 }PageStack_t;
+
+extern PageStack_t g_Page_PageStack;
 
 Page_t* Page_Get_NowPage(void);
 void Page_Back(void);

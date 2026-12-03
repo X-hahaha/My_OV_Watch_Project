@@ -114,7 +114,9 @@ AHT21_Status_t AHT_Read_Status(uint8_t *status);
 AHT21_Status_t AHT_Reset(void);
 AHT21_Status_t AHT_Init(void);
 AHT21_Status_t AHT_Is_Cal(void);
-AHT21_Status_t AHT_Read(float *humi, float *temp);
+AHT21_Status_t AHT_Read_Tem_Hum(float *humi, float *temp);
+AHT21_Status_t AHT_LaunchMeasure(void);
+AHT21_Status_t AHT_GetValue(float *humi, float *temp);
 
 
 #endif

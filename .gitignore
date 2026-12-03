@@ -68,6 +68,8 @@ build/
 _build/
 out/
 output/
+project/IAP_MyProject/build/
+project/IAP_MyProject/Tem
 
 # ==============================================
 # 编辑器、IDE 杂项

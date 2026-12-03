@@ -60,19 +60,19 @@ typedef enum
 
 typedef enum
 {
-	CST816T_INIT_OK,
+	CST816T_INIT_OK = 0,
 	CST816T_INIT_ERROR,
-	CST816T_STATUS_NONE = 4,
+	CST816T_STATUS_NONE,
 	CST816T_STATUS_PRESS,
 	CST816T_STATUS_RELEASE,
 	CST816T_STATUS_HOLDMOVE
 } CST816T_Status_TypeDef;
 
-extern CST816T_Info CST816T_Data;
 
-void CST816T_GPIO_Init(void);
+
+
 void CST816T_RESET(void);
-void CST816T_Get_XY_AXIS(void);
+void CST816T_Get_XY_AXIS(uint16_t *x_pos, uint16_t *y_pos);
 uint8_t CST816T_Get_FingerNum(void);
 uint8_t CST816T_Get_ChipID(void);
 void CST816T_Config_DoubleClick(uint8_t enable);

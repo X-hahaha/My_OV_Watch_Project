@@ -1,5 +1,8 @@
 #include "key.h"
+#include "RunModeSelTask.h"
+#include "ChargCheckTask.h"
 
+extern TaskHandle_t ChargCheckTask_handle;
 
 volatile uint8_t UserReady = 0;
 EventGroupHandle_t key_event_group_handle = NULL; //按键事件组
@@ -48,6 +51,10 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     {
         xEventGroupSetBitsFromISR(key_event_group_handle, KEY2_EVENT_EDGE, &pxHigherPriorityTaskWoken);
     }
+    else if(GPIO_Pin == CHARG_Pin && UserReady)
+    {
+        xTaskNotifyFromISR(ChargCheckTask_handle, 1, eSetBits, &pxHigherPriorityTaskWoken);
+    }
     portYIELD_FROM_ISR(pxHigherPriorityTaskWoken);
 }
 /*
@@ -93,8 +100,9 @@ void key_process(key_instance_t* key)
                 {
                     key_state = KEY_STATE_RELEASE_DEBOUNCE;
                 }
+                PM_ReportActivity();
                 vTaskDelay(pdMS_TO_TICKS(5));
-                if(xTaskGetTickCount() - last_tick >= pdMS_TO_TICKS(key->long_press_ms))
+                if(!key_long_press_flag && (xTaskGetTickCount() - last_tick >= pdMS_TO_TICKS(key->long_press_ms)))
                 {
                     key_long_press_flag = 1;
                 }

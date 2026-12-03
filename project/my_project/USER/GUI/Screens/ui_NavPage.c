@@ -19,12 +19,19 @@ void ui_NavPage_timer_cb(lv_timer_t *timer)
 {
     char strbuf[12];
     uint8_t update_flag = 0;
-    static uint16_t direction;
+    static uint16_t direction_last = 0;
+    uint16_t direction;
     static int16_t altitude;
 
-    if((direction != g_HW_Interface.Ecompass.direction) || (altitude != g_HW_Interface.Barometer.altitude))
+    direction = (g_HW_Interface.Ecompass.yaw * 180.0f / PI);
+    if(direction < 0) direction += 360;
+    if(direction >= 0 && direction <= 360)
     {
-        direction = g_HW_Interface.Ecompass.direction;
+        direction = (uint16_t)direction;
+    }
+
+    if((direction != direction_last) || (altitude != g_HW_Interface.Barometer.altitude))
+    {
         altitude = g_HW_Interface.Barometer.altitude;
         update_flag = 1;
     }
@@ -73,7 +80,7 @@ void ui_NavPage_Init(void)
     lv_obj_set_align(ui_Compassneedle, LV_ALIGN_CENTER);
     lv_obj_add_flag(ui_Compassneedle, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_clear_flag(ui_Compassneedle, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
-    lv_img_set_angle(ui_Compassneedle, ((360 - g_HW_Interface.Ecompass.direction) % 360) * 10);//
+    lv_img_set_angle(ui_Compassneedle, 450);//
 
     ui_AltitudeBtn = lv_btn_create(ui_NavPage);
     lv_obj_set_size(ui_AltitudeBtn, 100, 30);
@@ -102,7 +109,7 @@ void ui_NavPage_Init(void)
     ui_CompassDirLabel = lv_label_create(ui_CompassDirBtn);
     lv_obj_set_align(ui_CompassDirLabel,LV_ALIGN_LEFT_MID);
     lv_obj_set_pos(ui_CompassDirLabel,17,0);
-	snprintf(strbuf, sizeof(strbuf), ":%d°", g_HW_Interface.Ecompass.direction);
+	snprintf(strbuf, sizeof(strbuf), ":%d°", 450);
     lv_label_set_text(ui_CompassDirLabel, strbuf);
 
     ui_NavPageTimer = lv_timer_create(ui_NavPage_timer_cb, 500,  NULL);

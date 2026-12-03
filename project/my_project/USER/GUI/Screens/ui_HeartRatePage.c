@@ -25,7 +25,7 @@ static void HRPage_timer_cb(lv_timer_t * timer)
 {
     char strbuf[6];
     //set text
-    snprintf(strbuf, sizeof(strbuf), "%d", (int)g_HW_Interface.HR_meter.HrRate);
+    snprintf(strbuf, sizeof(strbuf), "%d", (int)g_HW_Interface.HR_meter.HeartRate);
     lv_label_set_text(ui_HRPageNumLabel, strbuf);
 }
 
@@ -43,7 +43,7 @@ void ui_HeartRatePage_Init(void)
     lv_obj_set_width(ui_HRPageNumLabel, LV_SIZE_CONTENT);   /// 1
     lv_obj_set_height(ui_HRPageNumLabel, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_align(ui_HRPageNumLabel, LV_ALIGN_CENTER);
-    snprintf(value_strbuf, sizeof(value_strbuf), "%d", (int)g_HW_Interface.HR_meter.HrRate);
+    snprintf(value_strbuf, sizeof(value_strbuf), "%d", (int)g_HW_Interface.HR_meter.HeartRate);
     lv_label_set_text(ui_HRPageNumLabel, value_strbuf);
 
     ui_HRPageUnitLabel = lv_label_create(ui_HRPage);

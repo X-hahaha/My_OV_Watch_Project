@@ -7,10 +7,13 @@
 #include "task.h"
 #include "event_groups.h"
 
+
 #define KEY1_EVENT_EDGE            (1 << 0)
 #define KEY2_EVENT_EDGE            (1 << 1)
-#define Get_Key_PinState(key)      (HAL_GPIO_ReadPin(key->GPIO_Port, key->GPIO_Pin))
-#define KEY_PRESS(key)             (Get_Key_PinState(key) == key->GPIO_PinState_Press)
+
+
+#define Get_Key_PinState(key)      (HAL_GPIO_ReadPin((key)->GPIO_Port, (key)->GPIO_Pin))
+#define KEY_PRESS(key)             (Get_Key_PinState(key) == (key)->GPIO_PinState_Press)
 
 typedef enum
 {

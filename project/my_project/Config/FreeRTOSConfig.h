@@ -3,14 +3,14 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include "stm32f4xx.h"
+#include "main.h"
 
 #define configUSE_PREEMPTION                    1
 #define configUSE_TIME_SLICING                  1
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION 1
 #define configUSE_TICKLESS_IDLE                 0
 
-#define configCPU_CLOCK_HZ                      (100000000UL)
+#define configCPU_CLOCK_HZ                      (SystemCoreClock)
 #define configTICK_RATE_HZ                      ((TickType_t)1000U)
 #define configMAX_PRIORITIES                    8
 #define configMINIMAL_STACK_SIZE                ((uint16_t)128U)

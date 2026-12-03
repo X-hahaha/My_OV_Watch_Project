@@ -4,18 +4,11 @@
 
 //目前只使用了HRS1连续模式没有使用HRS2脉冲模式，未使用中断
 
-IIC_Bus_t HeartRate_IIC_Bus = 
-{
-    .IIC_SCL_PIN = SENSOR_SCL_Pin,
-    .IIC_SDA_PIN = SENSOR_SDA_Pin,
-    .IIC_SCL_PORT = SENSOR_SCL_GPIO_Port,
-    .IIC_SDA_PORT = SENSOR_SDA_GPIO_Port,
-};
-
+extern IIC_Bus_t SENSOR_IIC_BUS;
 
 static HeartRate_Status_t  HeartRate_ReadReg(uint8_t RegAddr, uint8_t *buff, uint8_t num)
 {
-	if(IIC_Read_Multi_Bytes(&HeartRate_IIC_Bus, HeartRate_I2C_ADDR, RegAddr, buff, num) == IIC_SUCCESS)
+	if(IIC_Read_Multi_Bytes(&SENSOR_IIC_BUS, HeartRate_I2C_ADDR, RegAddr, buff, num) == IIC_SUCCESS)
 	{
 		return HeartRate_SUCCESS;
 	}
@@ -24,7 +17,7 @@ static HeartRate_Status_t  HeartRate_ReadReg(uint8_t RegAddr, uint8_t *buff, uin
 
 static HeartRate_Status_t  HeartRate_WriteReg(uint8_t RegAddr, uint8_t Data)
 {
-    if(IIC_Write_One_Byte(&HeartRate_IIC_Bus, HeartRate_I2C_ADDR, RegAddr, Data) == IIC_SUCCESS)
+    if(IIC_Write_One_Byte(&SENSOR_IIC_BUS, HeartRate_I2C_ADDR, RegAddr, Data) == IIC_SUCCESS)
     {
         return HeartRate_SUCCESS;
     }
@@ -45,6 +38,9 @@ HeartRate_Status_t HeartRate_Init(void)
 {
     uint8_t id = 0;
     uint8_t tem = 0;
+
+    IICBus_Port_Init(&SENSOR_IIC_BUS);  //init IIC bus
+
     if(HeartRate_Get_ID(&id) != HeartRate_SUCCESS) return HeartRate_CONNECT_ERROR;
     if(id != HeartRate_PID_VALUE) return HeartRate_INIT_ERROR;
 

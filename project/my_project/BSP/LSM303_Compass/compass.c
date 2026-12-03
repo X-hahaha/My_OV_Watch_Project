@@ -2,18 +2,11 @@
 #include "iic_hal.h"
 #include "main.h"
 #include "math.h"
-
-IIC_Bus_t Compass_IIC_Bus = 
-{
-    .IIC_SCL_PIN = SENSOR_SCL_Pin,
-    .IIC_SDA_PIN = SENSOR_SDA_Pin,
-    .IIC_SCL_PORT = SENSOR_SCL_GPIO_Port,
-    .IIC_SDA_PORT = SENSOR_SDA_GPIO_Port,
-};
+extern IIC_Bus_t SENSOR_IIC_BUS;
 
 static Compass_Status_t Compass_ACC_Write_One_Reg(uint8_t RegAddr,uint8_t Data)
 {
-    if(IIC_Write_One_Byte(&Compass_IIC_Bus, COMPASS_ACC_I2C_ADDR, RegAddr, Data) != IIC_SUCCESS)
+    if(IIC_Write_One_Byte(&SENSOR_IIC_BUS, COMPASS_ACC_I2C_ADDR, RegAddr, Data) != IIC_SUCCESS)
     {
         return COMPASS_CONNECT_ERROR;
     }
@@ -22,7 +15,7 @@ static Compass_Status_t Compass_ACC_Write_One_Reg(uint8_t RegAddr,uint8_t Data)
 
 static Compass_Status_t Compass_MAG_Write_One_Reg(uint8_t RegAddr,uint8_t Data)
 {
-    if(IIC_Write_One_Byte(&Compass_IIC_Bus, COMPASS_MAG_I2C_ADDR, RegAddr, Data) != IIC_SUCCESS)
+    if(IIC_Write_One_Byte(&SENSOR_IIC_BUS, COMPASS_MAG_I2C_ADDR, RegAddr, Data) != IIC_SUCCESS)
     {
         return COMPASS_CONNECT_ERROR;
     }
@@ -35,14 +28,14 @@ static Compass_Status_t Compass_ACC_read_Reg(uint8_t RegAddr, uint8_t* buff, uin
 
     if(num == 1)
     {
-        if(IIC_Read_Multi_Bytes(&Compass_IIC_Bus, COMPASS_ACC_I2C_ADDR, RegAddr, buff, 1) != IIC_SUCCESS)
+        if(IIC_Read_Multi_Bytes(&SENSOR_IIC_BUS, COMPASS_ACC_I2C_ADDR, RegAddr, buff, 1) != IIC_SUCCESS)
         {
             return COMPASS_CONNECT_ERROR;
         }
     }
     else
     {
-        if(IIC_Read_Multi_Bytes(&Compass_IIC_Bus, COMPASS_ACC_I2C_ADDR, RegAddr | 0x80, buff, num) != IIC_SUCCESS)  //&0x80：加速度计寄存器地址最高位为1时加速度计读指针才会自动加1
+        if(IIC_Read_Multi_Bytes(&SENSOR_IIC_BUS, COMPASS_ACC_I2C_ADDR, RegAddr | 0x80, buff, num) != IIC_SUCCESS)  //&0x80：加速度计寄存器地址最高位为1时加速度计读指针才会自动加1
         {
             return COMPASS_CONNECT_ERROR;
         }
@@ -53,7 +46,7 @@ static Compass_Status_t Compass_ACC_read_Reg(uint8_t RegAddr, uint8_t* buff, uin
 static Compass_Status_t Compass_MAG_read_Reg(uint8_t RegAddr, uint8_t* buff, uint8_t num)
 {
     if(buff == NULL || num == 0) return COMPASS_ARGU_ERROR;
-    if(IIC_Read_Multi_Bytes(&Compass_IIC_Bus, COMPASS_MAG_I2C_ADDR, RegAddr, buff, num) != IIC_SUCCESS)
+    if(IIC_Read_Multi_Bytes(&SENSOR_IIC_BUS, COMPASS_MAG_I2C_ADDR, RegAddr, buff, num) != IIC_SUCCESS)
     {
         return COMPASS_CONNECT_ERROR;
     }
@@ -68,7 +61,7 @@ Compass_Status_t Compass_Init(void)
     uint8_t retry = 0;
     uint8_t tem = 0;
 
-    IIC_Init(&Compass_IIC_Bus);
+    IICBus_Port_Init(&SENSOR_IIC_BUS);
 
     for(retry = 0; retry < 3; retry++)
     {
@@ -98,7 +91,7 @@ Compass_Status_t Compass_Init(void)
 
     for(retry = 0; retry < 3; retry++)
     {
-        if(Compass_MAG_Write_One_Reg(COMPASS_REG_CRA_REG_M, COMPASS_MAG_CFG_CRA_15HZ) != COMPASS_SUCCESS) return COMPASS_CONNECT_ERROR; //设置磁力计的刷新速率
+        if(Compass_MAG_Write_One_Reg(COMPASS_REG_CRA_REG_M, COMPASS_MAG_CFG_CRA_15HZ_TEMP) != COMPASS_SUCCESS) return COMPASS_CONNECT_ERROR; //设置磁力计刷新速率并使能温度传感器(TEMP_EN=1)
         delay_ms(1);
 
         if(Compass_MAG_Write_One_Reg(COMPASS_REG_CRB_REG_M, COMPASS_MAG_CFG_CRB_13G) != COMPASS_SUCCESS) return COMPASS_CONNECT_ERROR; //设置磁力计的量程
@@ -108,7 +101,7 @@ Compass_Status_t Compass_Init(void)
         delay_ms(1);
         
         if(Compass_MAG_read_Reg(COMPASS_REG_CRA_REG_M, &tem, 1) != COMPASS_SUCCESS) return COMPASS_CONNECT_ERROR; //判断是否写入成功 
-        if(tem != COMPASS_MAG_CFG_CRA_15HZ)
+        if(tem != COMPASS_MAG_CFG_CRA_15HZ_TEMP)
         {
             delay_ms(10);
         }
@@ -151,6 +144,11 @@ static Compass_Status_t  Compass_Read_Accel(int16_t *A_x, int16_t *A_y, int16_t 
     return COMPASS_SUCCESS;
 }
 
+Compass_Status_t Compass_Get_Accelerometer(int16_t *A_x, int16_t *A_y, int16_t *A_z)
+{
+    return Compass_Read_Accel(A_x, A_y, A_z);
+}
+
 
 static Compass_Status_t  Compass_Read_Mag(int16_t *M_x, int16_t *M_y, int16_t *M_z)
 {
@@ -167,13 +165,18 @@ static Compass_Status_t  Compass_Read_Mag(int16_t *M_x, int16_t *M_y, int16_t *M
 Compass_Status_t Compass_Read_Temp(int16_t *temp)
 {
     uint8_t buff[2];
+    int16_t raw;
     if(temp == NULL) return COMPASS_ARGU_ERROR;
     if(Compass_MAG_read_Reg(COMPASS_REG_TEMP_OUT_H_M, buff, 2) != COMPASS_SUCCESS) return COMPASS_CONNECT_ERROR;
-    *temp = (buff[0] << 4) | (buff[1] & 0xf0);  //温度寄存器大端模式，低地址存的是高位，总共12位
+    /* 温度为 12bit 二进制补码、左对齐存放：先按大端拼成 16bit，再算术右移 4 位完成符号扩展 */
+    raw = (int16_t)(((uint16_t)buff[0] << 8) | buff[1]);
+    raw >>= 4;
+    /* 手册规定 8 LSB/℃，这里换算成整数摄氏度输出 */
+    *temp = (int16_t)(raw / 8);
     return COMPASS_SUCCESS;
 }
 
-static void Compass_Calculate_Pitch_Roll(int16_t A_x, int16_t A_y, int16_t A_z, float *pitch, float *roll)
+void Compass_Calculate_Pitch_Roll(int16_t A_x, int16_t A_y, int16_t A_z, float *pitch, float *roll)
 {
     float ax, ay, az;
     ax = (float)A_x; ay = (float)A_y; az = (float)A_z;
@@ -181,7 +184,7 @@ static void Compass_Calculate_Pitch_Roll(int16_t A_x, int16_t A_y, int16_t A_z, 
     if(roll != NULL) *roll  = atan2f(ay, az);
 }  
 
-static float  Compass_Calculate_Yaw(int16_t M_x, int16_t M_y, int16_t M_z, float pitch, float roll)
+float Compass_Calculate_Yaw(int16_t M_x, int16_t M_y, int16_t M_z, float pitch, float roll)
 {
     float M_xh = M_x * cosf(pitch) + M_z *sinf(pitch);
     float M_yh = M_x * sinf(roll) * sin(pitch) 

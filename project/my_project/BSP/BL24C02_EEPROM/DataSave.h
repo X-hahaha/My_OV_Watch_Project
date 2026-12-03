@@ -7,8 +7,10 @@
 #define RaiseWristSwitch_addr              0x10
 #define APPSystemSwitch_addr               0x11
 #define data_addr                          0x20
-#define step_high_addr                     0x21
-#define step_low_addr                      0x22   
+#define step_high1_addr                    0x21
+#define step_low1_addr                     0x22   
+#define step_high2_addr                    0x23
+#define step_low2_addr                     0x24   
 #define check_word1                        0x55
 #define check_word2                        0xAA
 

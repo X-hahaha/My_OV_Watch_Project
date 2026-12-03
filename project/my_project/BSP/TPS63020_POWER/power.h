@@ -3,9 +3,9 @@
 #include "main.h"
 
 
-void Power_Enable(void);
-void Power_DisEnable(void);
-uint8_t Power_ChargeCheck(void);
+void Power_ON();
+void Power_OFF();
+uint8_t Battery_IsCharging(void);
 uint8_t Power_GetPower(void);
 void Power_Init(void);
 

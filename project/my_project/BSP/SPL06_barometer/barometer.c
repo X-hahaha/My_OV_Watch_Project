@@ -8,20 +8,15 @@ typedef struct
     int32_t c00, c10;
 }Barometer_Coef_t;
 
-IIC_Bus_t Barometer_IIC_Bus = 
-{
-    .IIC_SCL_PIN = SENSOR_SCL_Pin,
-    .IIC_SDA_PIN = SENSOR_SDA_Pin,
-    .IIC_SCL_PORT = SENSOR_SCL_GPIO_Port,
-    .IIC_SDA_PORT = SENSOR_SDA_GPIO_Port,
-};
+extern IIC_Bus_t SENSOR_IIC_BUS;
+
 static Barometer_Coef_t Barometer_Coef = {0};
 
 
 
 static Barometer_Status_t Barometer_Read_One_Reg(uint8_t Reg, uint8_t *byte)
 {
-    if(IIC_Read_Multi_Bytes(&Barometer_IIC_Bus, BAROMETER_ADDRESS, Reg, byte, 1) != IIC_SUCCESS)
+    if(IIC_Read_Multi_Bytes(&SENSOR_IIC_BUS, BAROMETER_ADDRESS, Reg, byte, 1) != IIC_SUCCESS)
     {
         return Barometer_CONNECT_ERROR;
     }
@@ -29,7 +24,7 @@ static Barometer_Status_t Barometer_Read_One_Reg(uint8_t Reg, uint8_t *byte)
 }
 static Barometer_Status_t Barometer_Write_One_Reg(uint8_t Reg, uint8_t byte)
 {
-    if(IIC_Write_One_Byte(&Barometer_IIC_Bus, BAROMETER_ADDRESS, Reg, byte) != IIC_SUCCESS)
+    if(IIC_Write_One_Byte(&SENSOR_IIC_BUS, BAROMETER_ADDRESS, Reg, byte) != IIC_SUCCESS)
     {
         return Barometer_CONNECT_ERROR;
     }
@@ -37,7 +32,7 @@ static Barometer_Status_t Barometer_Write_One_Reg(uint8_t Reg, uint8_t byte)
 }
 static Barometer_Status_t Barometer_Read_Multi_Reg(uint8_t Reg, uint8_t* buff, uint8_t num)
 {
-    if(IIC_Read_Multi_Bytes(&Barometer_IIC_Bus, BAROMETER_ADDRESS, Reg, buff, num) != IIC_SUCCESS)
+    if(IIC_Read_Multi_Bytes(&SENSOR_IIC_BUS, BAROMETER_ADDRESS, Reg, buff, num) != IIC_SUCCESS)
     {
         return Barometer_CONNECT_ERROR;
     }
@@ -47,15 +42,23 @@ static Barometer_Status_t Barometer_Read_Multi_Reg(uint8_t Reg, uint8_t* buff, u
 
 static void Trans_Coef(uint8_t *buf, Barometer_Coef_t *coef)
 {
-    coef->c0 = ((int16_t)((int16_t)buf[0] << 4 | (int16_t)buf[1] >> 4) << 4) >> 4;  //先做位拼接，得到12位校准系数，然后左移到16位顶格，再右移4位进行符号拓展和恢复
-    coef->c1 = ((int16_t)(((int16_t)buf[1] & 0x0f) << 8 | (int16_t)buf[2]) << 4) >> 4;
-    coef->c00 = ((int32_t)((int32_t)buf[3] << 12 | (int32_t)buf[4] << 4 | (int32_t)buf[5] >> 4) << 12) >> 12;
-    coef->c10 = ((int32_t)(((int32_t)buf[5] & 0x0f) << 16 | (int32_t)buf[6] << 8 | (int32_t)buf[7]) << 12) >> 12;
-    coef->c01 = ((int16_t)buf[8] << 8 | (int16_t)(buf[9]));
-    coef->c11 = ((int16_t)buf[10] << 8 | (int16_t)(buf[11]));
-    coef->c20 = ((int16_t)buf[12] << 8 | (int16_t)(buf[13]));
-    coef->c21 = ((int16_t)buf[14] << 8 | (int16_t)(buf[15]));
-    coef->c30 = ((int16_t)buf[16] << 8 | (int16_t)(buf[17]));
+    /*符号拓展：先左移到目标类型的的最高位再右移，这里的目标类型是int16_t*/
+    coef->c0 = (int16_t)((buf[0] << 4 | buf[1] >> 4) << 4) >> 4;  //先做位拼接，得到12位校准系数，然后左移到16位顶格，再右移4位进行符号拓展和恢复
+    coef->c1 = (int16_t)(((buf[1] & 0x0f) << 8 | buf[2]) << 4) >> 4;
+    /* c00/c10 为 20bit 二进制补码：先用无符号 32bit 拼接，再按 bit19 显式减去 2^20 完成符号扩展，
+       避免旧写法在有符号 int 上执行 20bit<<12 时，负系数左移溢出（未定义行为） */
+    {
+        uint32_t u20;
+        u20 = ((uint32_t)buf[3] << 12) | ((uint32_t)buf[4] << 4) | ((uint32_t)buf[5] >> 4);
+        coef->c00 = (u20 & 0x00080000U) ? ((int32_t)u20 - 1048576) : (int32_t)u20;
+        u20 = ((uint32_t)(buf[5] & 0x0FU) << 16) | ((uint32_t)buf[6] << 8) | (uint32_t)buf[7];
+        coef->c10 = (u20 & 0x00080000U) ? ((int32_t)u20 - 1048576) : (int32_t)u20;
+    }
+    coef->c01 = (int16_t)(buf[8] << 8 | buf[9]);
+    coef->c11 = (int16_t)(buf[10] << 8 | buf[11]);
+    coef->c20 = (int16_t)(buf[12] << 8 | buf[13]);
+    coef->c21 = (int16_t)(buf[14] << 8 | buf[15]);
+    coef->c30 = (int16_t)(buf[16] << 8 | buf[17]);
 }
 
 
@@ -67,7 +70,7 @@ Barometer_Status_t Barometer_Init(void)
     uint8_t temp = 0;
     uint8_t coef_reg[BAROMETER_COEF_REG_NUM] = {0};
 
-    IIC_Init(&Barometer_IIC_Bus);  //init IIC bus
+    IICBus_Port_Init(&SENSOR_IIC_BUS);  //init IIC bus
 
     //写复位
     if(Barometer_Write_One_Reg(BAROMETER_RESET_REG, BAROMETER_RESET_REG_VALUE) != Barometer_SUCCESS)//reset the chip

@@ -1,5 +1,6 @@
 #include "main.h"
 #include "stdint.h"
+#include "lvgl_Task.h"
 
 #include "keyTask.h"
 
@@ -8,7 +9,7 @@
 
 
 
-QueueHandle_t key_queue_handle = NULL; //按键队列  
+QueueHandle_t GUI_RefreshQueue = NULL; //按键队列  
 
 key_instance_t Key1_instance;
 key_instance_t Key2_instance;
@@ -16,27 +17,27 @@ key_instance_t Key2_instance;
 
 static void key1_short_press_realese_callback(key_instance_t* key)
 {
-    KeyEvent_t key_event = KEY1_Short_Press;
+    GUI_RefreshEvent_t key_event = KEY1_Short_Press;
     if(key->key_id != KEY1) return;
-    xQueueSend(key_queue_handle, &key_event, 0);
+    xQueueSend(GUI_RefreshQueue, &key_event, 0);
 }
 static void key1_long_press_realese_callback(key_instance_t* key)
 {
-    KeyEvent_t key_event = KEY1_Long_Press;
+    GUI_RefreshEvent_t key_event = KEY1_Long_Press;
     if(key->key_id != KEY1) return;
-    xQueueSend(key_queue_handle, &key_event, 0);
+    xQueueSend(GUI_RefreshQueue, &key_event, 0);
 }
 static void key2_short_press_realese_callback(key_instance_t* key)
 {
-    KeyEvent_t key_event = KEY2_Short_Press;
+    GUI_RefreshEvent_t key_event = KEY2_Short_Press;
     if(key->key_id != KEY2) return; 
-    xQueueSend(key_queue_handle, &key_event, 0);
+    xQueueSend(GUI_RefreshQueue, &key_event, 0);
 }
 static void key2_long_press_realese_callback(key_instance_t* key)
 {
-    KeyEvent_t key_event = KEY2_Long_Press;
+    GUI_RefreshEvent_t key_event = KEY2_Long_Press;
     if(key->key_id != KEY2) return; 
-    xQueueSend(key_queue_handle, &key_event, 0);
+    xQueueSend(GUI_RefreshQueue, &key_event, 0);
 }
 
 static void KEY_Instance_Init(void)

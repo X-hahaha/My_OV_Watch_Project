@@ -3,9 +3,6 @@
 PageStack_t g_Page_PageStack = {0};
 
 
-Page_t Page_A;
-
-
 /*
  * @brief 初始化页面栈
  * @param PageStack 页面栈指针
@@ -24,7 +21,7 @@ static void PageStack_Init(PageStack_t *PageStack)
  **/
 static bool PageStack_Push(PageStack_t *PageStack, Page_t *Page)
 {
-    if(PageStack->PageStackTop >= MAX_STACK_DEPTH - 1)
+    if(PageStack->PageStackTop > MAX_STACK_DEPTH - 1)
     {
         return false;
     }
@@ -140,24 +137,6 @@ void Page_Load(Page_t *Page)
 }
 //======================================================
 
-static void APage_Init(void)
-{
-    static lv_obj_t* A_page; 
-    A_page = lv_obj_create(NULL);
-    Page_A.page_obj = &A_page;
-    lv_obj_set_size(*Page_A.page_obj, LV_HOR_RES, LV_VER_RES);
-    lv_obj_set_style_bg_color(*Page_A.page_obj, lv_color_hex(0xFFFF80), 0); //黄色
-    lv_obj_t *label_A = lv_label_create(*Page_A.page_obj);
-    lv_label_set_text(label_A, "AAAAAAAAA");
-    lv_obj_center(label_A);
-    lv_obj_set_style_text_font(label_A, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_color(label_A, lv_color_white(), 0);
-}
-
-static void DeInit(void)
-{
-
-}
 //======================================================
 /*
  * @brief 初始化页面栈并加载首页
@@ -167,15 +146,8 @@ static void DeInit(void)
 void Pages_Init(void)
 {
 
-    Page_A.Init = APage_Init;
-    Page_A.DeInit = DeInit;
     PageStack_Init(&g_Page_PageStack);
-    //压栈
     PageStack_Push(&g_Page_PageStack, &Page_Home);
-    //初始化新页面
-    g_Page_PageStack.PageStack[g_Page_PageStack.PageStackTop -1]->Init();
-    //加载新页面
-    lv_scr_load(*g_Page_PageStack.PageStack[g_Page_PageStack.PageStackTop -1]->page_obj);
 }
 
 

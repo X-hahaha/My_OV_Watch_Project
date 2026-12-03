@@ -21,7 +21,9 @@
 #include "usart.h"
 
 /* USER CODE BEGIN 0 */
-
+#include "FreeRTOS.h"
+#include "task.h"
+#include "Diag.h"
 /* USER CODE END 0 */
 
 UART_HandleTypeDef huart1;
@@ -72,7 +74,7 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
 
     __HAL_RCC_GPIOA_CLK_ENABLE();
     /**USART1 GPIO Configuration
-    PA9     ------> USART1_TX
+    PA9      ------> USART1_TX
     PA10     ------> USART1_RX
     */
     GPIO_InitStruct.Pin = GPIO_PIN_9|GPIO_PIN_10;
@@ -91,7 +93,7 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     hdma_usart1_rx.Init.MemInc = DMA_MINC_ENABLE;
     hdma_usart1_rx.Init.PeriphDataAlignment = DMA_PDATAALIGN_BYTE;
     hdma_usart1_rx.Init.MemDataAlignment = DMA_MDATAALIGN_BYTE;
-    hdma_usart1_rx.Init.Mode = DMA_CIRCULAR;
+    hdma_usart1_rx.Init.Mode = DMA_NORMAL;
     hdma_usart1_rx.Init.Priority = DMA_PRIORITY_LOW;
     hdma_usart1_rx.Init.FIFOMode = DMA_FIFOMODE_DISABLE;
     if (HAL_DMA_Init(&hdma_usart1_rx) != HAL_OK)
@@ -123,7 +125,8 @@ void HAL_UART_MspInit(UART_HandleTypeDef* uartHandle)
     HAL_NVIC_SetPriority(USART1_IRQn, 5, 0);
     HAL_NVIC_EnableIRQ(USART1_IRQn);
   /* USER CODE BEGIN USART1_MspInit 1 */
-
+    /* IDLE 中断由 HAL_UARTEx_ReceiveToIdle_DMA 挂接收时自行开启，此处不可提前开：
+       RxState=READY 时 IDLE 标志无人清，会形成中断风暴（黑屏根因） */
   /* USER CODE END USART1_MspInit 1 */
   }
 }
@@ -158,5 +161,28 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef* uartHandle)
 }
 
 /* USER CODE BEGIN 1 */
+extern uint8_t ble_rx_buf[26];
+extern TaskHandle_t MessageSendTask_handle;
 
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+{
+    BaseType_t pxHigherPriorityTaskWoken = pdFALSE;
+    uint8_t len = 0;
+
+    if (huart->Instance != USART1) return;
+    len = (Size >= sizeof(ble_rx_buf)) ? sizeof(ble_rx_buf) - 1 : Size;                 /* 防御性截断 */
+    
+    
+    if(huart->RxEventType == HAL_UART_RXEVENT_HT) return;
+    else if(huart->RxEventType == HAL_UART_RXEVENT_TC)
+    {
+        g_diag_stats.buffer_overflow++;
+    }
+
+    ble_rx_buf[len] = '\0';                 // 关键：null 终止
+    xTaskNotifyFromISR(MessageSendTask_handle, 1, eSetBits, &pxHigherPriorityTaskWoken);
+    /* 重新挂上接收，否则只收一帧*/
+    HAL_UARTEx_ReceiveToIdle_DMA(huart, ble_rx_buf, sizeof(ble_rx_buf) - 1);//以后加上乒乓缓存防止新数据把旧数据覆盖
+    portYIELD_FROM_ISR(pxHigherPriorityTaskWoken);
+}
 /* USER CODE END 1 */

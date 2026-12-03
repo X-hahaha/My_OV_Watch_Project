@@ -12,49 +12,26 @@
 #include "PageManager.h"
 #include "KeyTask.h"
 #include "key.h"
-#include "ui_EnvPage.h"
-#include "ui_NavPage.h"
 #include "SensorTask.h"
-#include "ui_HomePage.h"
-#include "ui_HeartRatePage.h"
-
-Page_t *page_dec_list[] = {&Page_Home,  &Page_A, &Page_Env, &Page_Nav, &Page_HeartRate};
-
+#include "RunModeSelTask.h"
+#include "iic_hal.h"
+#include "SensorInitTask.h"
+#include "DataSaveTask.h"
+#include "lvgl_Task.h"
+#include "ChargCheckTask.h"
+#include "MessageSendTask.h"
 
 TaskHandle_t keyscan_task_handle = NULL;
 TaskHandle_t lvgl_scr_task_handle = NULL;
 TaskHandle_t SensorDataUpdateTask_handle = NULL;
 TaskHandle_t HeartRateDataUpdataTask_handle = NULL;
+TaskHandle_t RunModeSelTask_handle = NULL;
+TaskHandle_t SensorInitTaskHandle = NULL;
+TaskHandle_t DataSaveTask_handle = NULL;
+TaskHandle_t ChargCheckTask_handle = NULL;
+TaskHandle_t MessageSendTask_handle = NULL;
 
 
-void lvgl_scr_task(void* parameters)
-{
-    (void)parameters;
-    KeyEvent_t key_press;
-    uint8_t i = 0;
-    while(1)
-    {
-        // 非阻塞接收：没有按键事件时也必须继续处理刷新和动画。
-        if(xQueueReceive(key_queue_handle, &key_press, 0) == pdPASS)
-        {
-            if(key_press == KEY1_Short_Press &&
-               (i + 1U) < sizeof(page_dec_list) / sizeof(page_dec_list[0]))
-            {
-                i++;
-                Page_Load(page_dec_list[i]);
-            }
-            else if(key_press == KEY1_Long_Press && i > 0)
-            {
-                i--;
-                Page_Back();
-            }
-        }
-
-        // 页面切换和 LVGL 刷新统一在本任务执行，避免并发访问。
-        lv_timer_handler();
-        vTaskDelay(pdMS_TO_TICKS(5));
-    }
-}
 
 
 
@@ -64,10 +41,9 @@ void APP_Start(void)
 //    HAL_GPIO_WritePin(BLE_EN_GPIO_Port, BLE_EN_Pin, GPIO_PIN_SET);  当前为st-link供电，如果开启蓝牙st-link带不动蓝牙与屏幕，结果就是当蓝牙发送数据时屏幕会闪烁
 //    HAL_Delay(1000);
 
-    Pages_Init();
-
-    key_queue_handle = xQueueCreate(10, sizeof(KeyEvent_t));
-    if(key_queue_handle == NULL)
+    
+    GUI_RefreshQueue = xQueueCreate(10, sizeof(GUI_RefreshEvent_t));
+    if(GUI_RefreshQueue == NULL)
     {
         FAIL(DIAG_FAIL_QueueCreate);
     }
@@ -92,18 +68,40 @@ void APP_Start(void)
     {       
         FAIL(DIAG_FAIL_TaskCreate); 
     }
-    if((xTaskCreate(HeartRateDataUpdataTask, "HeartRateDataUpdataTask", 512, NULL, 2, &HeartRateDataUpdataTask_handle)) != pdPASS)   
+    if((xTaskCreate(DataSaveTask, "DataSaveTask", 512, NULL, 2, &DataSaveTask_handle)) != pdPASS)   
     {
         FAIL(DIAG_FAIL_TaskCreate);
     }
+    // if((xTaskCreate(HeartRateDataUpdataTask, "HeartRateDataUpdataTask", 512, NULL, 2, &HeartRateDataUpdataTask_handle)) != pdPASS)   
+    // {
+    //     FAIL(DIAG_FAIL_TaskCreate);
+    // }
+    if((xTaskCreate(SensorInitTask, "SensorInitTask", 256, NULL, 4, &SensorInitTaskHandle)) != pdPASS)
+    {
+        FAIL(DIAG_FAIL_TaskCreate);
+    }
+    if((xTaskCreate(ChargCheckTask, "ChargCheckTask", 256, NULL, 3, &ChargCheckTask_handle)) != pdPASS)
+    {
+        FAIL(DIAG_FAIL_TaskCreate);
+    }
+    if((xTaskCreate(MessageSendTask, "MessageSendTask", 256, NULL, 3, &MessageSendTask_handle)) != pdPASS)
+    {
+        FAIL(DIAG_FAIL_TaskCreate);
+    }
+
+    
+    xTaskNotify(SensorInitTaskHandle, SENSOR_INIT_ALL, eSetBits);
+
+    // if((xTaskCreate(RunModeSelTask, "RunModeSelTask", 256, NULL, 2, &RunModeSelTask_handle)) != pdPASS)
+    // {
+    //     FAIL(DIAG_FAIL_TaskCreate);
+    // }
+
     /* 开启任务调度器 */   
     UserReady = 1;
     vTaskStartScheduler();
     FAIL(DIAG_FAIL_SchedulerReturn);    
 }
-
-
-
 
 int __io_putchar(int ch)
 {

@@ -19,7 +19,8 @@ typedef enum
     DIAG_FAIL_MallocFailed,
     DIAG_FAIL_StackOverflow,
     DIAG_FAIL_EEPROMROM_Check,
-    DIAG_FAIL_ARGU_ERROR
+    DIAG_FAIL_ARGU_ERROR,
+    DIAG_FAIL_SERSOR_ERROR,
 }DiagFail_t;
 
 typedef struct
@@ -27,6 +28,7 @@ typedef struct
     DiagFail_t fail;
     uint32_t idle_hook_count;
     uint32_t tick_hook_count;
+    uint8_t buffer_overflow;
 
 }stats_t;
 

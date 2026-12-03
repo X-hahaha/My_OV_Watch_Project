@@ -3,6 +3,8 @@
 #include "delay.h"
 #define INTERNAL_RES            0.128
 #define CHARGING_CUR                1
+
+
 static void Power_Pins_Init()
 {
 	GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -23,17 +25,17 @@ static void Power_Pins_Init()
     /*Configure GPIO pin : PA2 */
     GPIO_InitStruct.Pin = CHARG_Pin;
     GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Pull = GPIO_PULLDOWN;
     HAL_GPIO_Init(CHARG_GPIO_Port, &GPIO_InitStruct);
 
     HAL_NVIC_SetPriority(EXTI2_IRQn, 5, 0);
     HAL_NVIC_EnableIRQ(EXTI2_IRQn);
 }
-void Power_Enable()
+void Power_ON()
 {
 	HAL_GPIO_WritePin(POWER_EN_GPIO_Port,POWER_EN_Pin,GPIO_PIN_SET);
 }
-void Power_DisEnable()
+void Power_OFF()
 {
 	HAL_GPIO_WritePin(POWER_EN_GPIO_Port,POWER_EN_Pin,GPIO_PIN_RESET);
 }
@@ -62,7 +64,7 @@ static float Power_BatCheck_8times()
 	BatVoltage = dat * 2 * 3.3 /4096; //有电阻分压，所以乘以2
 	return BatVoltage;
 }
-uint8_t Power_ChargeCheck(void) //1:charging
+uint8_t Battery_IsCharging(void) //1:charging
 {
 	return HAL_GPIO_ReadPin(CHARG_GPIO_Port, CHARG_Pin);
 }
@@ -72,7 +74,7 @@ uint8_t Power_GetPower(void)
 	float voltage;
 	voltage = Power_BatCheck_8times();
 
-	if(Power_ChargeCheck())
+	if(Battery_IsCharging())
 	{voltage -= INTERNAL_RES * CHARGING_CUR;}
 
 	if((voltage >= 4.2))
@@ -102,8 +104,8 @@ uint8_t Power_GetPower(void)
 
 void Power_Init(void)
 {
-    Power_Pins_Init();
-    Power_Enable();
+    Power_Pins_Init(); //初始化电源芯片上电的引脚
+    Power_ON(); //上电电源芯片
 }
 
 

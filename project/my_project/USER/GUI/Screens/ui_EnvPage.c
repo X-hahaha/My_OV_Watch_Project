@@ -15,9 +15,10 @@ lv_timer_t * ui_EnvPageTimer;
 
 void ui_EnvPage_timer_cb(struct _lv_timer_t *timer)
 {
-    char value_strbuf[16];
+    char value_strbuf[20];
     uint8_t update_flag = 0;
     static float temp, humidity;
+    int temp_x10, humi_x10;
 
     if((temp != g_HW_Interface.AHT21.temperature) || (humidity != g_HW_Interface.AHT21.humidity))
     {
@@ -29,14 +30,23 @@ void ui_EnvPage_timer_cb(struct _lv_timer_t *timer)
     {
         update_flag = 0;
     }
-    
+
     if(update_flag)
     {
-        lv_bar_set_value(ui_EnvTempBar, (int32_t)temp / 10, LV_ANIM_OFF);
-        lv_bar_set_value(ui_EnvHumiBar, (int32_t)humidity / 10, LV_ANIM_OFF);
-        snprintf(value_strbuf, sizeof(value_strbuf), "%d.%d°C", (int)temp / 10, (int)temp % 10 < 0 ? -(int)temp % 10 : (int)temp % 10);
+        /* 驱动输出本身就是浮点 ℃/%RH，先 ×10 转定点用于显示一位小数 */
+        temp_x10 = (int)(temp * 10.0f);
+        humi_x10 = (int)(humidity * 10.0f);
+
+        /* 进度条量程分别为 -10~50℃ 与 0~100%，直接使用整数部分 */
+        lv_bar_set_value(ui_EnvTempBar, (int32_t)temp, LV_ANIM_OFF);
+        lv_bar_set_value(ui_EnvHumiBar, (int32_t)humidity, LV_ANIM_OFF);
+
+        snprintf(value_strbuf, sizeof(value_strbuf), "%d.%d°C",
+                 temp_x10 / 10, (temp_x10 % 10 < 0) ? -(temp_x10 % 10) : (temp_x10 % 10));
         lv_label_set_text(ui_EnvTempNumLabel, value_strbuf);
-        snprintf(value_strbuf, sizeof(value_strbuf), "%d.%d%%", (int)humidity / 10, (int)humidity % 10 < 0 ? -(int)humidity % 10 : (int)humidity % 10);
+
+        snprintf(value_strbuf, sizeof(value_strbuf), "%d.%d%%",
+                 humi_x10 / 10, (humi_x10 % 10 < 0) ? -(humi_x10 % 10) : (humi_x10 % 10));
         lv_label_set_text(ui_EnvHumiNumLabel, value_strbuf);
     }
 
@@ -52,7 +62,7 @@ static void ui_EnvPage_Init(void)
     /* 环境温度条 */
     ui_EnvTempBar = lv_bar_create(ui_EnvPage);
     lv_bar_set_range(ui_EnvTempBar, -10, 50);
-    lv_bar_set_value(ui_EnvTempBar, (int32_t)g_HW_Interface.AHT21.temperature / 10, LV_ANIM_OFF);
+    lv_bar_set_value(ui_EnvTempBar, (int32_t)g_HW_Interface.AHT21.temperature, LV_ANIM_OFF);
     lv_obj_set_width(ui_EnvTempBar, 20);
     lv_obj_set_height(ui_EnvTempBar, 150);
     lv_obj_set_x(ui_EnvTempBar, -50);
@@ -66,7 +76,7 @@ static void ui_EnvPage_Init(void)
 
     /* 环境湿度条 */
     ui_EnvHumiBar = lv_bar_create(ui_EnvPage);
-    lv_bar_set_value(ui_EnvHumiBar, (int32_t)g_HW_Interface.AHT21.humidity / 10, LV_ANIM_OFF);
+    lv_bar_set_value(ui_EnvHumiBar, (int32_t)g_HW_Interface.AHT21.humidity, LV_ANIM_OFF);
     lv_obj_set_width(ui_EnvHumiBar, 20);
     lv_obj_set_height(ui_EnvHumiBar, 150);
     lv_obj_set_x(ui_EnvHumiBar, 50);
@@ -79,7 +89,9 @@ static void ui_EnvPage_Init(void)
     lv_obj_set_x(ui_EnvTempNumLabel, -50);
     lv_obj_set_y(ui_EnvTempNumLabel, 100);
     lv_obj_set_align(ui_EnvTempNumLabel, LV_ALIGN_CENTER);
-    snprintf(strbuf, sizeof(strbuf), "%d.%d°C", (int)g_HW_Interface.AHT21.temperature / 10, (int)g_HW_Interface.AHT21.temperature % 10 < 0 ? -(int)g_HW_Interface.AHT21.temperature % 10 : (int)g_HW_Interface.AHT21.temperature % 10);
+    int env_temp_x10 = (int)(g_HW_Interface.AHT21.temperature * 10.0f);
+    snprintf(strbuf, sizeof(strbuf), "%d.%d°C", env_temp_x10 / 10,
+             (env_temp_x10 % 10 < 0) ? -(env_temp_x10 % 10) : (env_temp_x10 % 10));
     lv_label_set_text(ui_EnvTempNumLabel, strbuf);
     // lv_obj_set_style_text_font(ui_EnvTempNumLabel, &ui_font_Cuyuan30, LV_PART_MAIN | LV_STATE_DEFAULT);
 
@@ -89,7 +101,9 @@ static void ui_EnvPage_Init(void)
     lv_obj_set_x(ui_EnvHumiNumLabel, 50);
     lv_obj_set_y(ui_EnvHumiNumLabel, 100);
     lv_obj_set_align(ui_EnvHumiNumLabel, LV_ALIGN_CENTER);
-    snprintf(strbuf, sizeof(strbuf), "%d.%d%%", (int)g_HW_Interface.AHT21.humidity / 10, (int)g_HW_Interface.AHT21.humidity % 10 < 0 ? -(int)g_HW_Interface.AHT21.humidity % 10 : (int)g_HW_Interface.AHT21.humidity % 10);
+    int env_humi_x10 = (int)(g_HW_Interface.AHT21.humidity * 10.0f);
+    snprintf(strbuf, sizeof(strbuf), "%d.%d%%", env_humi_x10 / 10,
+             (env_humi_x10 % 10 < 0) ? -(env_humi_x10 % 10) : (env_humi_x10 % 10));
     lv_label_set_text(ui_EnvHumiNumLabel, strbuf);
     // lv_obj_set_style_text_font(ui_EnvHumiNumLabel, &ui_font_Cuyuan30, LV_PART_MAIN | LV_STATE_DEFAULT);
 

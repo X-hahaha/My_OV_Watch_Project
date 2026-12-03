@@ -1,0 +1,16 @@
+set(BOOT_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/boot.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/iap.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/RingBuf.c
+)
+set(BOOT_INCLUDE_DIR
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)    
+
+
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE
+    ${BOOT_SOURCES}
+)
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${BOOT_INCLUDE_DIR})
+
+

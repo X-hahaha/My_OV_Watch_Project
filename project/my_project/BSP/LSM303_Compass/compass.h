@@ -302,6 +302,8 @@
 
 /* 磁力计：15Hz + 温度关*/
 #define COMPASS_MAG_CFG_CRA_15HZ     (COMPASS_MAG_DO_15HZ2 << COMPASS_CRA_DO_POS)                 /* 0x10 */
+/* 磁力计：15Hz + 温度传感器使能（TEMP_EN=1，CRA=0x90），读取温度前必须使能 */
+#define COMPASS_MAG_CFG_CRA_15HZ_TEMP  (COMPASS_CRA_TEMP_EN | (COMPASS_MAG_DO_15HZ2 << COMPASS_CRA_DO_POS)) /* 0x90 */
 /* 磁力计：±1.3G 满量程（地磁场约 0.5G，此档分辨率最高） */
 #define COMPASS_MAG_CFG_CRB_13G      (COMPASS_MAG_GN_13G << COMPASS_CRB_GN_POS)                  /* 0x20 */
 /* 磁力计：连续转换模式 */
@@ -345,4 +347,9 @@ Compass_Status_t Compass_Sleep(void);
 Compass_Status_t Compass_Wakeup(void);
 Compass_Status_t Compass_Read_Temp(int16_t *temp);
 Compass_Status_t Compass_Get_Euler_Angles(float *pitch, float *roll, float *yaw);
+Compass_Status_t Compass_Get_Accelerometer(int16_t *A_x, int16_t *A_y, int16_t *A_z);
+void Compass_Calculate_Pitch_Roll(int16_t A_x, int16_t A_y, int16_t A_z, float *pitch, float *roll);
+float Compass_Calculate_Yaw(int16_t M_x, int16_t M_y, int16_t M_z, float pitch, float roll);
+
+
 #endif

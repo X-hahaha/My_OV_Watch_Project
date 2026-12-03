@@ -1,0 +1,15 @@
+{
+  "cfg_ver": 3,
+  "kind": "ble",
+  "name": "KT6368",
+  "uuid": "0000fff1-0000-1000-8000-00805f9b34fb",
+  "baud": "115200",
+  "chunk": "500",
+  "retries": "8",
+  "t_begin": "20",
+  "t_data": "1.5",
+  "t_end": "3",
+  "write_size": "509",
+  "auto_iap": false,
+  "last_bin": "D:/embed_project/01_watch/software/my_project/project/my_project/build/Debug/my_project.bin"
+}

@@ -6,9 +6,10 @@ IIC_Bus_t CST816T_iic_bus = {
         .IIC_SCL_PIN = TP_SCL_Pin,
         .IIC_SDA_PORT = TP_SDA_GPIO_Port,
         .IIC_SDA_PIN = TP_SDA_Pin,  
+        .IIC_Mutex = NULL,
 };
 
-CST816T_Info CST816T_Data = {0};
+
 
 
 static void CST816T_Write_Reg(uint8_t reg, uint8_t val)
@@ -31,7 +32,7 @@ static void CST816T_Read_MultiReg(uint8_t reg, uint8_t *buff, uint8_t len)
 void CST816T_GPIO_Init(void)
 {
     HAL_GPIO_WritePin(TP_RST_GPIO_Port, TP_RST_Pin, GPIO_PIN_SET); //复位脚，为1时不复位，为0时复位
-    IIC_Init(&CST816T_iic_bus); //IIC脚
+    IICBus_Port_Init(&CST816T_iic_bus); //IIC脚
 }
 
 /*
@@ -47,13 +48,12 @@ void CST816T_RESET(void)
 /*
  * @brief 获取触摸点坐标
 */
-void CST816T_Get_XY_AXIS(void)
+void CST816T_Get_XY_AXIS(uint16_t *x_pos, uint16_t *y_pos)
 {
     uint8_t buff[4];
     CST816T_Read_MultiReg(CST816T_XposH, buff, 4);
-    CST816T_Data.X_Pos = ((buff[0] & 0x0F) << 8) | buff[1];
-    CST816T_Data.Y_Pos = ((buff[2] & 0x0F) << 8) | buff[3];
-
+    *x_pos = ((buff[0] & 0x0F) << 8) | buff[1];
+    *y_pos = ((buff[2] & 0x0F) << 8) | buff[3];
 }
 /*
  * @brief 获取触摸点数量
